@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; style-src 'self'; script-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<title>Recipe Box</title>
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#1d3f9e">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Recipe Box"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css?v=7525f1a2">
+</head>
+<body>
+<svg hidden aria-hidden="true">
+  <symbol id="pot" viewBox="0 0 120 100"><path d="M8 44h10v10H12a4 4 0 0 1-4-4zM112 44h-10v10h6a4 4 0 0 0 4-4z" fill="var(--rim)"/><path d="M18 38h84v38a16 16 0 0 1-16 16H34a16 16 0 0 1-16-16z" fill="var(--pot)"/><path d="M78 38h24v38a16 16 0 0 1-16 16H70c6-4 8-10 8-16z" fill="var(--potshade)"/><rect x="14" y="34" width="92" height="7" rx="3.5" fill="var(--rim)"/><path d="M24 34c2-14 18-20 36-20s34 6 36 20z" fill="var(--pot)"/><path d="M76 16c12 3 19 9 20 18H78c1-7 1-13-2-18z" fill="var(--potshade)"/><rect x="53" y="6" width="14" height="9" rx="4.5" fill="var(--tomato)"/><path d="M30 48v22" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".5"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" class="ln"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" class="ln"/></symbol>
+  <symbol id="heart" viewBox="0 0 24 24"><path d="M12 20S4 15 4 9.2A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 8 2.2C20 15 12 20 12 20z" class="ln"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" class="ln"/><circle cx="15" cy="7" r="2" class="ln"/><circle cx="9" cy="17" r="2" class="ln"/></symbol>
+</svg>
+
+<main id="home">
+  <header>
+    <div class="bar"><h1>Recipe Box</h1><button id="openSettings" class="icon" aria-label="Sharing and settings"><svg><use href="#gear"/></svg></button></div>
+    <input id="search" type="search" placeholder="Search recipes or ingredients" aria-label="Search recipes or ingredients" autocomplete="off">
+  </header>
+  <nav id="meals" class="chips" aria-label="Meal"></nav>
+  <div class="selects">
+    <label>Cuisine<select id="cuisine"></select></label>
+    <label>Sort by<select id="sort"><option value="new">Newest first</option><option value="name">Name</option><option value="quick">Quickest</option><option value="cuisine">Cuisine</option></select></label>
+  </div>
+  <section id="tray" aria-live="polite" hidden></section>
+  <section id="offer" hidden></section>
+  <div id="grid"></div>
+  <section id="empty" hidden></section>
+  <button id="add"><svg><use href="#plus"/></svg>Add recipe</button>
+</main>
+
+<main id="detail" hidden></main>
+<main id="edit" hidden></main>
+
+<dialog id="addSheet">
+  <form method="dialog">
+    <h2>Add a recipe</h2>
+    <label for="links">Paste a link, or several at once</label>
+    <textarea id="links" rows="4" placeholder="https://" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+    <p id="linkCount" class="hint"></p>
+    <div class="row"><button type="button" id="paste" class="quiet">Paste</button><button type="button" id="getLinks" class="main">Get recipe</button></div>
+    <button type="button" id="typeIn" class="link">Type one in by hand</button>
+  </form>
+</dialog>
+
+<dialog id="settings">
+  <h2>Shared recipes</h2>
+  <p id="linkState"></p>
+  <div id="linkForm">
+    <label for="invite">Invite link</label>
+    <input id="invite" type="url" placeholder="https://" autocomplete="off">
+    <div class="row gap"><button type="button" id="invitePaste" class="quiet">Paste</button><button type="button" id="connect" class="main">Connect</button></div>
+  </div>
+  <div id="linkOn" class="stack">
+    <button type="button" id="shareInvite" class="main">Invite someone</button>
+    <button type="button" id="syncNow" class="quiet">Sync now</button>
+    <button type="button" id="disconnect" class="link">Disconnect this device</button>
+  </div>
+  <section id="driveBox">
+    <h2>Or just a backup copy</h2>
+    <p id="driveState"></p>
+    <div id="driveButtons" class="stack">
+      <button type="button" id="driveNew" class="quiet">Save a copy to Google Drive</button>
+      <button type="button" id="driveOpen" class="quiet">Use a copy I already have</button>
+      <button type="button" id="driveOff" class="link">Stop copying</button>
+    </div>
+    <p class="hint">Pick Google Drive in the next screen. After that, the copy updates itself whenever you change a recipe.</p>
+  </section>
+  <button type="button" id="closeSettings" class="quiet">Done</button>
+</dialog>
+
+<div id="toast" role="status" hidden></div>
+<script src="parser.js?v=7525f1a2"></script>
+<script src="sync.js?v=7525f1a2"></script>
+<script src="web.js?v=7525f1a2"></script>
+<script src="app.js?v=7525f1a2"></script>
+</body>
+</html>

@@ -87,10 +87,9 @@ function write_(name, data) { file_(name).setContent(JSON.stringify(data)); }
 const urlKey_ = u => String(u || '').toLowerCase().replace(/#.*$/, '').replace(/^https?:\/\/(www\.|m\.)?/, '').replace(/([?&])(utm_\w+|fbclid|gclid|mc_\w+|ref|smid|share\w*)=[^&]*/g, '$1').replace(/&{2,}/g, '&').replace(/\?&/, '?').replace(/[?&]+$/, '').replace(/\/(amp\/?)?(?=\?|$)/, '');
 const good_ = r => r && typeof r === 'object' && /^[a-z0-9]{1,40}$/.test(r.id) && typeof r.updated === 'number' && Array.isArray(r.ingredients) && Array.isArray(r.steps) && JSON.stringify(r).length < 200000;
 
-function sync_(q) {
-  const lib = read_(RECIPES), since = q.box === lib.box ? Number(q.rev) || 0 : 0, dupes = [], sent = {};
-  let changed = false; const rev = lib.rev + 1;
-  for (const r of q.recipes || []) {
+function merge_(lib, rev, recipes, deleted, dupes, sent) {
+  let changed = false;
+  for (const r of recipes || []) {
     if (!good_(r)) continue;
     const old = lib.recipes[r.id], gone = lib.deleted[r.id];
     if (old ? old.updated >= r.updated : gone && gone.at >= r.updated) continue;
@@ -100,12 +99,29 @@ function sync_(q) {
     }
     delete r.photo; delete r.sent; r.rev = rev; lib.recipes[r.id] = r; delete lib.deleted[r.id]; sent[r.id] = true; changed = true;
   }
-  for (const id in q.deleted || {}) {
-    const at = Number(q.deleted[id]), old = lib.recipes[id];
+  for (const id in deleted || {}) {
+    const at = Number(deleted[id]), old = lib.recipes[id];
     if (!/^[a-z0-9]{1,40}$/.test(id) || !at || (old ? old.updated > at : lib.deleted[id])) continue;
     delete lib.recipes[id]; lib.deleted[id] = { at: at, rev: rev }; changed = true;
   }
+  return changed;
+}
+// A backup from the phone app ("Recipe Box.json") put in the folder joins the shared recipes by itself, once per version of the file.
+function backups_(lib, rev) {
+  const p = PropertiesService.getScriptProperties(), all = folder_().getFiles(); let changed = false;
+  while (all.hasNext()) {
+    const f = all.next(); if (!/^Recipe Box.*\.json$/i.test(f.getName()) || f.isTrashed()) continue;
+    const k = 'backup ' + f.getId(), v = lib.box + ' ' + f.getLastUpdated().getTime(); if (p.getProperty(k) === v) continue;
+    try { const b = JSON.parse(f.getBlob().getDataAsString('UTF-8')); if (merge_(lib, rev, b.recipes, b.deleted, [], {})) changed = true; } catch (e) { console.error('Could not read ' + f.getName(), e); }
+    lib.seen = lib.seen || []; lib.seen.push([k, v]);
+  }
+  return changed;
+}
+function sync_(q) {
+  const lib = read_(RECIPES), since = q.box === lib.box ? Number(q.rev) || 0 : 0, dupes = [], sent = {}, rev = lib.rev + 1;
+  const a = merge_(lib, rev, q.recipes, q.deleted, dupes, sent), b = backups_(lib, rev), changed = a || b, seen = lib.seen || []; delete lib.seen;
   if (changed) { lib.rev = rev; write_(RECIPES, lib); }
+  seen.forEach(x => PropertiesService.getScriptProperties().setProperty(x[0], x[1]));
   const deleted = {}; for (const id in lib.deleted) if (lib.deleted[id].rev > since) deleted[id] = lib.deleted[id].at;
   const jobs = jobs_(q, lib);
   const p = PropertiesService.getScriptProperties(); if (q.phone) p.setProperty('phone', String(Date.now()));

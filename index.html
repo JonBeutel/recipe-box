@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#1d3f9e">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Recipe Box"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
-<link rel="stylesheet" href="style.css?v=a60b7329">
+<link rel="stylesheet" href="style.css?v=31c772c9">
 </head>
 <body>
 <svg hidden aria-hidden="true">
@@ -51,7 +51,7 @@
 </dialog>
 
 <dialog id="settings">
-  <h2>Shared recipes</h2>
+  <h2>Sync</h2>
   <p id="linkState"></p>
   <div id="linkForm">
     <label for="invite">Invite link</label>
@@ -64,22 +64,24 @@
     <button type="button" id="disconnect" class="link">Disconnect this device</button>
   </div>
   <section id="driveBox">
-    <h2>Or just a backup copy</h2>
-    <p id="driveState"></p>
-    <div id="driveButtons" class="stack">
-      <button type="button" id="driveNew" class="quiet">Save a copy to Google Drive</button>
-      <button type="button" id="driveOpen" class="quiet">Use a copy I already have</button>
-      <button type="button" id="driveOff" class="link">Stop copying</button>
-    </div>
-    <p class="hint">Pick Google Drive in the next screen. After that, the copy updates itself whenever you change a recipe.</p>
+    <details id="driveMore">
+      <summary>Backup file (does not sync)</summary>
+      <p class="hint">A one-way copy for safekeeping. It never brings in recipes from other phones.</p>
+      <p id="driveState"></p>
+      <div id="driveButtons" class="stack">
+        <button type="button" id="driveNew" class="quiet">Save a backup file</button>
+        <button type="button" id="driveOpen" class="quiet">Restore from a backup file</button>
+        <button type="button" id="driveOff" class="link">Stop updating the backup</button>
+      </div>
+    </details>
   </section>
   <button type="button" id="closeSettings" class="quiet">Done</button>
 </dialog>
 
 <div id="toast" role="status" hidden></div>
-<script src="parser.js?v=a60b7329"></script>
-<script src="sync.js?v=a60b7329"></script>
-<script src="web.js?v=a60b7329"></script>
-<script src="app.js?v=a60b7329"></script>
+<script src="parser.js?v=31c772c9"></script>
+<script src="sync.js?v=31c772c9"></script>
+<script src="web.js?v=31c772c9"></script>
+<script src="app.js?v=31c772c9"></script>
 </body>
 </html>

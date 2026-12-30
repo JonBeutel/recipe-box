@@ -60,5 +60,6 @@ ol{list-style:none;margin:0;padding:0}ol li{display:grid;grid-template-columns:3
 @media(prefers-reduced-motion:no-preference){dialog[open]{animation:up .2s ease-out}@keyframes up{from{transform:translateY(40px);opacity:0}}}
 .gap{margin:12px 0 4px}#settings #driveBox{border-top:1px solid var(--line);margin-top:18px;padding-top:18px}#tray .job+h2{margin-top:16px}#offer input{margin-bottom:12px}
 #offer #joinWhy{margin:12px 0 0;overflow-wrap:anywhere}#joinWhy:empty{display:none}
+summary{color:var(--soft);min-height:44px;display:flex;align-items:center;cursor:pointer}.button{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border-radius:12px;font:600 16px Gabarito,Roboto,system-ui,sans-serif;text-decoration:none}
 /* iPhone: keep clear of the clock, the notch and the home bar. */
 header{padding-top:calc(18px + env(safe-area-inset-top))}.top{padding-top:calc(5px + env(safe-area-inset-top))}#add{bottom:calc(20px + env(safe-area-inset-bottom))}#toast{bottom:calc(90px + env(safe-area-inset-bottom))}

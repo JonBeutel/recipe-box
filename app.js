@@ -263,10 +263,12 @@ function draw() {
     const p = photo(r); if (r.fav) { const f = icon('heart'); f.setAttribute('class', 'fav'); p.append(f); }
     return h('button', { className: 'card', onclick: () => go('detail', r.id) }, p, h('span', { className: 'name' }, r.title), h('small', {}, [time(r.total), r.cuisine].filter(Boolean).join(', ') || r.site));
   }));
-  const join = N.web && !linked(), offer = join || (!db.offered && !db.recipes.length && !db.jobs.length && window.BOOKMARKS), tip = !offer && $('tray').hidden && N.tip && N.tip();
-  $('offer').hidden = !offer && !tip; $('add').hidden = join;
+  const join = N.web && !linked(), offer = join || (!db.offered && !db.recipes.length && !db.jobs.length && window.BOOKMARKS), tip = !offer && $('tray').hidden && N.tip && N.tip(), nudge = !N.web && !offer && !tip && !linked() && db.recipes.length && !db.noNudge;
+  $('offer').hidden = !offer && !tip && !nudge; $('add').hidden = join;
   if (join) { if (!$('joinLink')) $('offer').replaceChildren(h('h2', {}, 'Open your invite link'), h('p', {}, 'Tap the invite link you were sent, or paste it here.'), h('input', { id: 'joinLink', type: 'url', placeholder: 'https://', 'aria-label': 'Invite link', autocomplete: 'off' }), h('br'), h('button', { className: 'main', onclick: () => connect($('joinLink').value) }, 'Connect'), h('p', { id: 'joinWhy', role: 'status' })); }
-  else if (tip) $('offer').replaceChildren(h('h2', {}, 'Put this on your Home Screen'), h('p', {}, tip), h('button', { onclick: () => { N.hideTip(); draw(); } }, 'Got it'));
+  else if (tip) $('offer').replaceChildren(h('h2', {}, N.tipLink && N.tipLink() ? 'Have the Android app?' : 'Put this on your Home Screen'), h('p', {}, tip), N.tipLink && N.tipLink() ? h('a', { className: 'main button', href: N.tipLink() }, 'Connect the app') : '', h('button', { onclick: () => { N.hideTip(); draw(); } }, 'Got it'));
+  else if (nudge) $('offer').replaceChildren(h('h2', {}, 'Not syncing yet'), h('p', {}, 'These recipes are only on this phone. Connect once and they stay in sync with your family by themselves.'),
+    h('div', { className: 'row' }, h('button', { className: 'main', onclick: () => $('openSettings').click() }, 'Set up syncing'), h('button', { className: 'link', onclick: () => { db.noNudge = true; store(); draw(); } }, 'Not now')));
   else if (offer) $('offer').replaceChildren(h('h2', {}, `Your ${BOOKMARKS.length} bookmarked recipes`), h('p', {}, 'From the recipes folder in Chrome. The app will visit each page and save the whole recipe.'),
     h('div', { className: 'row' }, h('button', { id: 'takeBookmarks', className: 'main', onclick: () => { db.offered = true; enqueue(BOOKMARKS); draw(); } }, `Get all ${BOOKMARKS.length}`), h('button', { className: 'link', onclick: () => { db.offered = true; save(); draw(); } }, 'Skip')));
   $('empty').hidden = !!list.length || !!offer || (!db.recipes.length && db.jobs.length + db.shared.length > 0);
@@ -347,10 +349,11 @@ const leaveEdit = () => go(current ? 'detail' : 'home', current);
 // ---- Google Drive copy ---------------------------------------------------
 window.onDrive = () => {
   const on = !!linked(), n = db.recipes.length;
-  $('linkState').textContent = on ? (trouble && TROUBLE[trouble] || (trouble ? TROUBLE.server : `Sharing ${n} recipe${n === 1 ? '' : 's'} through the Recipe Box folder in Google Drive${db.sync.last ? ', last synced ' + ago(db.sync.last) : ''}.`)) : 'Paste an invite link to share one collection with your family. It stays in sync through a Google Drive folder.';
+  $('linkState').textContent = on ? (trouble && TROUBLE[trouble] || (trouble ? TROUBLE.server : `Sharing ${n} recipe${n === 1 ? '' : 's'} through the Recipe Box folder in Google Drive${db.sync.last ? ', last synced ' + ago(db.sync.last) : ''}.`)) : 'Not syncing yet. Your recipes are only on this phone. Paste your invite link and tap Connect. After that, everyone\'s recipes stay in sync by themselves.';
   $('linkForm').hidden = on; $('linkOn').hidden = !on; $('driveBox').hidden = on || !!N.web;
   if (N.web) return;
   const s = JSON.parse(N.driveStatus());
+  $('driveMore').open = !!(s.linked && s.error);
   $('driveState').textContent = s.error ? `The copy could not be updated: ${s.error}. Your recipes are still safe on this phone.`
     : s.linked ? `Copied to ${s.name}${s.last ? ', last updated ' + new Date(s.last).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : ''}.` : 'Right now your recipes are only on this phone.';
   $('driveNew').hidden = $('driveOpen').hidden = s.linked && !s.error; $('driveOff').hidden = !s.linked;
@@ -394,7 +397,7 @@ $('driveOpen').onclick = async () => {
   catch (e) { if (e.message !== 'cancelled') toast('That file is not a Recipe Box copy.'); }
 };
 for (const d of document.querySelectorAll('dialog')) d.onclick = e => { if (e.target === d && e.clientY < d.getBoundingClientRect().top) d.close(); };
-window.onShared = () => { const s = N.takeShared(); if (Sync.read(s)) { go('home'); connect(s); return; } const l = linksIn(s); if (!l.length) return; if (screen !== 'home' && screen !== 'edit') go('home'); if (enqueue(l.map(url => ({ url })))) toast('Getting that recipe.'); };
+window.onShared = () => { const s = N.takeShared(); if (Sync.read(s)) { go('home'); $('openSettings').click(); $('invite').value = s; $('linkState').textContent = linked() ? 'This phone is already connected. To switch to this invite, disconnect first.' : 'Tap Connect to sync this phone with these shared recipes.'; return; } const l = linksIn(s); if (!l.length) return; if (screen !== 'home' && screen !== 'edit') go('home'); if (enqueue(l.map(url => ({ url })))) toast('Getting that recipe.'); };
 window.onBack = () => { const d = document.querySelector('dialog[open]'); if (d) { d.close(); return true; } if (screen === 'edit') { leaveEdit(); return true; } if (screen === 'detail') { go('home'); return true; } return false; };
 
 db.jobs.forEach(j => { if (j.state === 'busy') j.state = 'wait'; });

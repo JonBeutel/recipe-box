@@ -140,14 +140,14 @@ function drawTray() {
 function drop(j) { db.jobs = db.jobs.filter(x => x !== j); finish(j); save(); drawTray(); draw(); }
 
 // ---- The shared collection --------------------------------------------------
-let syncing = null, again = false, syncTimer, lastTry = 0, trouble = '', working = false;
+let syncing = null, again = false, syncTimer, lastTry = 0, trouble = '', lastError = null, working = false;
 const linked = () => Sync.read(N.link());
 function syncSoon() { if (linked()) { clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, 1200); } }
 function syncNow() {
   const link = linked(); if (!link) return Promise.resolve(false);
   if (syncing) { again = true; return syncing; }
   clearTimeout(syncTimer); lastTry = Date.now();
-  syncing = swap(link).then(() => { trouble = ''; return true; }, e => { trouble = e.message; return false; })
+  syncing = swap(link).then(() => { trouble = ''; return true; }, e => { trouble = e.message; lastError = e; return false; })
     .finally(() => { syncing = null; onDrive(); if (again) { again = false; syncSoon(); } });
   return syncing;
 }
@@ -217,14 +217,17 @@ async function work(link) {
 }
 async function connect(text) {
   const l = Sync.read(text), before = N.link();
-  if (!l) { toast('That is not a Recipe Box invite link.'); return false; }
+  const say = t => { if ($('joinWhy')) $('joinWhy').textContent = t; else $('linkState').textContent = t; };
+  const cut = 'This invite link looks cut off or changed. Copy the whole link again.';
+  if (!l || !Sync.whole(l)) { const t = !l && !/recipe-box/.test(text) ? 'That is not a Recipe Box invite link.' : cut; say(t); toast(t); return false; }
   if ((linked() || {}).id !== l.id) { db.sync = {}; db.shared = []; }
   N.setLink('#' + l.id + '.' + l.key);
   if (syncing) await syncing;
-  $('linkState').textContent = 'Connecting...';
+  say('Connecting...');
   if (!await syncNow()) {
-    const why = trouble; N.setLink(before); trouble = ''; onDrive(); draw();
-    toast(why === 'key' ? 'That invite link no longer works. Ask for a new one.' : 'Could not reach the shared recipes. Check the link and your connection.'); return false;
+    const why = await Sync.explain(l, lastError); N.setLink(before); trouble = ''; onDrive(); draw();
+    if ($('joinLink') && !$('joinLink').value) $('joinLink').value = text.startsWith('#') ? SITE + text : text;
+    say(why); if (!$('joinWhy')) toast('Could not connect.'); return false;
   }
   // The shared folder replaces the old single-file copy.
   if (!N.web) N.driveOff();
@@ -262,7 +265,7 @@ function draw() {
   }));
   const join = N.web && !linked(), offer = join || (!db.offered && !db.recipes.length && !db.jobs.length && window.BOOKMARKS), tip = !offer && $('tray').hidden && N.tip && N.tip();
   $('offer').hidden = !offer && !tip; $('add').hidden = join;
-  if (join) { if (!$('joinLink')) $('offer').replaceChildren(h('h2', {}, 'Open your invite link'), h('p', {}, 'Tap the invite link you were sent, or paste it here.'), h('input', { id: 'joinLink', type: 'url', placeholder: 'https://', 'aria-label': 'Invite link', autocomplete: 'off' }), h('br'), h('button', { className: 'main', onclick: () => connect($('joinLink').value) }, 'Connect')); }
+  if (join) { if (!$('joinLink')) $('offer').replaceChildren(h('h2', {}, 'Open your invite link'), h('p', {}, 'Tap the invite link you were sent, or paste it here.'), h('input', { id: 'joinLink', type: 'url', placeholder: 'https://', 'aria-label': 'Invite link', autocomplete: 'off' }), h('br'), h('button', { className: 'main', onclick: () => connect($('joinLink').value) }, 'Connect'), h('p', { id: 'joinWhy', role: 'status' })); }
   else if (tip) $('offer').replaceChildren(h('h2', {}, 'Put this on your Home Screen'), h('p', {}, tip), h('button', { onclick: () => { N.hideTip(); draw(); } }, 'Got it'));
   else if (offer) $('offer').replaceChildren(h('h2', {}, `Your ${BOOKMARKS.length} bookmarked recipes`), h('p', {}, 'From the recipes folder in Chrome. The app will visit each page and save the whole recipe.'),
     h('div', { className: 'row' }, h('button', { id: 'takeBookmarks', className: 'main', onclick: () => { db.offered = true; enqueue(BOOKMARKS); draw(); } }, `Get all ${BOOKMARKS.length}`), h('button', { className: 'link', onclick: () => { db.offered = true; save(); draw(); } }, 'Skip')));

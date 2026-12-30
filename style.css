@@ -59,5 +59,6 @@ ol{list-style:none;margin:0;padding:0}ol li{display:grid;grid-template-columns:3
 #toast{position:fixed;left:16px;right:16px;bottom:90px;margin:auto;max-width:460px;background:#14204a;color:#fff;border-radius:14px;padding:8px 8px 8px 18px;display:flex;align-items:center;min-height:54px;gap:8px;z-index:5;border:1px solid #3a4a80}#toast span{flex:1}#toast button{color:var(--butter)}
 @media(prefers-reduced-motion:no-preference){dialog[open]{animation:up .2s ease-out}@keyframes up{from{transform:translateY(40px);opacity:0}}}
 .gap{margin:12px 0 4px}#settings #driveBox{border-top:1px solid var(--line);margin-top:18px;padding-top:18px}#tray .job+h2{margin-top:16px}#offer input{margin-bottom:12px}
+#offer #joinWhy{margin:12px 0 0;overflow-wrap:anywhere}#joinWhy:empty{display:none}
 /* iPhone: keep clear of the clock, the notch and the home bar. */
 header{padding-top:calc(18px + env(safe-area-inset-top))}.top{padding-top:calc(5px + env(safe-area-inset-top))}#add{bottom:calc(20px + env(safe-area-inset-bottom))}#toast{bottom:calc(90px + env(safe-area-inset-bottom))}

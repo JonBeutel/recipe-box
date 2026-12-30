@@ -2,6 +2,8 @@
 // Everything it keeps is in one Drive folder: the shared recipes, and the links the phone still has to try.
 const PAGE = 'https://jonbeutel.github.io/recipe-box/';
 const HOME = 'FOLDER_ID_HERE'; // the Recipe Box folder in the owner's Drive
+// The deployment's own ID, from Deploy > Manage deployments. Google's getUrl() often gives a different one that does not work.
+const DEPLOYMENT = '';
 const FOLDER = 'Recipe Box', RECIPES = 'Recipes.json', RETRY = 'Links to retry.json';
 const STALE = 10 * 60 * 1000; // a link the phone took but never answered for goes back on the list
 
@@ -25,6 +27,7 @@ function doGet() {
   const page = body => HtmlService.createHtmlOutput('<!DOCTYPE html><base target="_top"><style>body{font:18px/1.5 system-ui,sans-serif;max-width:560px;margin:32px auto;padding:0 18px;color:#14204a}textarea{width:100%;box-sizing:border-box;font:15px/1.4 monospace;padding:12px;border-radius:10px;border:2px solid #1d3f9e}button{font:600 18px system-ui,sans-serif;background:#1d3f9e;color:#fff;border:0;border-radius:10px;padding:13px 22px;margin:10px 0}</style>' + body).setTitle('Recipe Box').addMetaTag('viewport', 'width=device-width, initial-scale=1');
   if (!me || me !== you) return page('<h1>Recipe Box</h1><p>This page only works for the owner. Open it while signed in to the Google account that set it up.</p>');
   try { locked_(setUp_); } catch (e) { return page('<h1>Not ready yet</h1><p>' + String(e.message).replace(/[<&]/g, '') + '</p>'); }
+  if (!reachable_()) return page('<h1>Not ready yet</h1><p>Phones cannot reach this script, so an invite link would not work. In the script, open Deploy, then Manage deployments. Check that access is set to Anyone, and that DEPLOYMENT near the top of the code matches the Deployment ID shown there.</p>');
   return page('<h1>Recipe Box is ready</h1><p>This is your invite link. Anyone who has it can see and change your recipes, so only send it to people you trust.</p><textarea id="t" rows="5" readonly>' + invite_() + '</textarea><button onclick="t.select();document.execCommand(\'copy\');this.textContent=\'Copied\'">Copy invite link</button><p><b>iPhone:</b> text the link, open it in Safari, tap Share, then Add to Home Screen.</p><p><b>Android app:</b> tap the icon at the top right, paste the link, then tap Connect.</p>');
 }
 
@@ -33,7 +36,12 @@ function showInviteLink() { locked_(setUp_); console.log(invite_()); }
 /** Run this to turn off every invite link sent so far. Then open the web app again for a new one. */
 function replaceInviteLink() { PropertiesService.getScriptProperties().deleteProperty('key'); console.log(invite_()); }
 
-function invite_() { const m = ScriptApp.getService().getUrl().match(/\/s\/([\w-]+)/); return PAGE + '#' + m[1] + '.' + key_(); }
+function invite_() { return PAGE + '#' + address_() + '.' + key_(); }
+function address_() { return DEPLOYMENT || ScriptApp.getService().getUrl().match(/\/s\/([\w-]+)/)[1]; }
+// Calls the invite's address the way a phone would, with no key. Only the right address, open to anyone, answers "key".
+function reachable_() {
+  try { return JSON.parse(UrlFetchApp.fetch('https://script.google.com/macros/s/' + address_() + '/exec', { method: 'post', contentType: 'text/plain', payload: '{}', muteHttpExceptions: true }).getContentText()).error === 'key'; } catch (e) { return false; }
+}
 function key_() {
   const p = PropertiesService.getScriptProperties(); let k = p.getProperty('key');
   if (!k) { k = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '').slice(0, 48); p.setProperty('key', k); }
